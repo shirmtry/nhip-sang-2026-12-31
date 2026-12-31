@@ -1,0 +1,26 @@
+<svg viewBox="0 0 800 510" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<title>Minh họa đảo san hô giữa Thái Bình Dương lúc hoàng hôn</title>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6caaad"/><stop offset=".55" stop-color="#f6c499"/><stop offset="1" stop-color="#f5aa64"/></linearGradient>
+<linearGradient id="sea" x2="0.14" y2="1"><stop stop-color="#309a9e"/><stop offset="1" stop-color="#07455c"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff0a7"/><stop offset="1" stop-color="#ffda84"/></linearGradient>
+<filter id="tooth"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/></filter>
+<g id="leaf" fill="#133f42"><path d="M0 0Q30-58 101-17Q71-23 67-20l-7-5 4 6-18 1-9-4 5 6-11 1-9-2 4 5Z"/></g>
+<g id="palm"><path fill="#143b3e" d="M-6 160Q29 80 0 0Q38 72 5 160Z"/><use xlink:href="#leaf"/><use xlink:href="#leaf" transform="rotate(31) scale(.95 .95)"/><use xlink:href="#leaf" transform="rotate(70) scale(.69 1)"/><use xlink:href="#leaf" transform="rotate(-36) scale(.69 1)"/><use xlink:href="#leaf" transform="scale(-1 .9)"/><use xlink:href="#leaf" transform="rotate(-39) scale(-.92 1.2)"/><use xlink:href="#leaf" transform="rotate(-75) scale(-.67 .86)"/><use xlink:href="#leaf" transform="rotate(42) scale(-.69 .7)"/></g>
+<path id="bird" d="M0 0Q11-2 20 8Q24-1 43-6Q29 1 20 14Q12 5 0 0Z" fill="#12394a"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h800v320H0z"/><circle cx="325" cy="237" r="152" fill="#ec5935"/><circle cx="325" cy="237" r="118" fill="url(#sun)"/>
+<g fill="#ffe6bd" opacity=".9"><path d="M0 113h163l-15-3-74-3 46-8-61-1-21-8-38-4zM435 134l52-6 38-2 54-10 66 7 155-12v28H449zM75 201l117-11 67 5 43 7zM411 224l-46-4 57-7 112 9z"/></g>
+<g fill="none" stroke="#fff2d1" opacity=".63"><circle cx="325" cy="237" r="175" stroke-dasharray="4 6"/><path d="M0 245Q370 49 800 50" stroke-dasharray="7 8" stroke-width="2"/></g>
+<use xlink:href="#bird" transform="translate(116 136) rotate(-9)"/><use xlink:href="#bird" transform="translate(166 114) scale(.75)"/><use xlink:href="#bird" transform="translate(86 160) scale(.6)"/>
+<path fill="#3e7173" d="M0 295l32-4 11-4 21 1 36-6 14 4 33 4 9-2 10 1 16 6 40 4 41 2H0z"/>
+<path d="M0 299H800V510H0Z" fill="url(#sea)"/><path d="M0 300H800" stroke="#fff1bc" stroke-width="4"/>
+<path fill="#ffda8e" d="M195 301h266l-35 5-96 3 56 5H211l44-3 40-3-59-2ZM219 321l192-2-27 8-86 2 40 4 43 1-115 2-66-3 78-4zM250 343l150-2-32 3-42 3-68 1-28-2zM207 355l141-2-71 6H187zM252 369l60-3 42 3-73 6zM149 394l74-7 99 3-48 3zM213 407l126-8-21 7-115 5zM220 424l58-4 26 4-83 5z"/>
+<path fill="#79cabb" d="M800 340C630 348 495 317 356 371C495 351 581 389 800 357ZM800 439Q632 415 439 467Q658 455 800 480ZM0 366Q116 351 177 369Q51 365 0 387Z"/>
+<path fill="#ffe5aa" d="M800 310Q488 307 426 348Q509 341 595 351Q714 366 800 338Z"/>
+<g><use xlink:href="#palm" transform="translate(569 230) rotate(18) scale(.64)"/><use xlink:href="#palm" transform="translate(524 265) rotate(-2) scale(.42)"/><use xlink:href="#palm" transform="translate(622 206) rotate(8) scale(.78)"/><use xlink:href="#palm" transform="translate(660 127) rotate(-10) scale(1.28)"/><use xlink:href="#palm" transform="translate(754 173) rotate(20) scale(.95)"/><use xlink:href="#palm" transform="translate(784 230) scale(.64)"/></g>
+<path fill="#183f3e" d="M800 266l-25 1-15 10-12-2-18 11-33-10-20 12-30-1-24 7-23-11-16 14-26 6-13-8-15 6-9-2-10 10-17 7-19 11 76-5 101 8 56-4 92-1z"/>
+<g fill="#0c3445"><path d="M0 434q100-11 182 11t256 4Q212 472 0 462zM534 496Q408 453 241 489Q459 470 534 496Z"/><path d="M20 337l21-1 33-37-3 37h35l-14 8H38zM77 334l2-29 16 29z"/></g>
+<g stroke="#a6dbcd" stroke-width="3" fill="none" opacity=".8"><path d="M0 315h151m-95 8h111m208 9h64m-349 18h51m350 19h126m-284 13h82m229 10h152m-645-11h25m-133 15h71m-90 16h174m168 0h104m-36-14h85m-16 18h143m-290 13h163m-33 7h38m103 6h112M76 478h102m365 12h100"/></g>
+<path filter="url(#tooth)" opacity=".11" d="M0 0h800v510H0z"/>
+</svg>
