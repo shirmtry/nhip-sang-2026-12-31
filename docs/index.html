@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhịp Sáng · Chuyện đáng đọc ngày 31/12/2026</title>
+<meta name="description" content="Buổi sáng cuối cùng của năm 2026. Đọc tuyển chọn, tìm bài theo giờ đăng và tải chỉ mục tin từ 00:00 đến 12:00 giờ Việt Nam.">
+<meta name="theme-color" content="#faf8f2">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5Z"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+</defs></svg>
+<a class="skip" href="#dong-tin">Đến dòng tin</a>
+<header><div class="wrap nav">
+<a class="brand" href="#dau-trang"><img src="mark.svg" width="48" height="44" alt="">Nhịp Sáng</a>
+<nav aria-label="Mục chính"><a href="#chon-loc">Tuyển chọn</a><a href="#dong-tin">Dòng tin</a><a href="#du-lieu">Dữ liệu</a></nav>
+<button class="saved" id="saved" aria-pressed="false"><svg class="i"><use href="#bookmark"/></svg>Đã lưu <span id="nSaved">0</span></button>
+</div></header>
+<main class="wrap" id="dau-trang">
+<div class="edition"><span>Thứ Năm <b>·</b> 31 tháng 12, 2026</span><span class="period">00:00 – 12:00 <b>·</b> Giờ Việt Nam</span><span class="checked" id="stamp">Đang đọc bản tin…</span></div>
+<div id="failure" role="alert" hidden>Chưa tải được chỉ mục. <button id="retry">Thử lại</button> hoặc <a href="https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31">mở bản lưu trên Hugging Face</a>.</div>
+<article class="hero">
+<div class="copy"><div class="kicker"><span></span> Câu chuyện hôm nay</div>
+<h1>Khi Việt Nam vừa <em>5 giờ chiều,</em> nơi nào đã sang năm mới?</h1>
+<p>Ở đảo Kiritimati giữa Thái Bình Dương, đồng hồ chạy trước Hà Nội 7 tiếng. Chỉ cần nhìn sang Hawaii, bạn sẽ gặp đúng giờ ấy, nhưng trên một tờ lịch khác.</p>
+<div class="lead-actions"><a class="primary" id="heroLink" href="https://vnexpress.net/noi-don-nam-moi-dau-tien-tren-the-gioi-5161735.html" target="_blank" rel="noopener noreferrer">Đọc bài gốc <svg class="i"><use href="#external"/></svg></a><span>VnExpress <b>·</b> 09:00</span><span id="heroSave"></span></div>
+</div>
+<figure><img src="island.svg" width="800" height="510" fetchpriority="high" alt="Tranh minh họa hoàng hôn trên đảo san hô, với rặng dừa và thuyền buồm"><figcaption>Kiritimati, Kiribati &nbsp; / &nbsp; UTC+14</figcaption></figure></article>
+<section id="chon-loc"><div class="heading"><h2>Đáng đọc sáng nay</h2><div class="rule"></div><button id="nextPicks">Xem thêm <svg class="i"><use href="#arrow"/></svg></button></div><div id="picks" class="picks"></div></section>
+<section id="dong-tin">
+<div class="heading"><h2>Dòng tin <span id="total"></span></h2><div class="rule"></div><a href="#du-lieu">Tải dữ liệu <svg class="i"><use href="#download"/></svg></a></div>
+<div class="layout"><div class="feed">
+<div class="controls"><label class="search"><svg class="i"><use href="#search"/></svg><input id="q" type="search" autocomplete="off" placeholder="Tìm tin, có hoặc không dấu…" aria-label="Tìm tin"></label>
+<select id="source" aria-label="Chọn nguồn"><option value="">Mọi nguồn</option></select><select id="order" aria-label="Sắp xếp"><option value="latest">Mới nhất</option><option value="oldest">Sớm nhất</option></select></div>
+<div id="topics" role="group" aria-label="Lọc theo chủ đề"></div>
+<div class="results"><span role="status" id="summary"></span><button id="clear" hidden>Xóa bộ lọc</button></div>
+<div id="stories"></div><button id="more" hidden>Xem thêm 15 bài ↓</button>
+</div>
+<aside><div class="panel"><h3>Giờ đăng bài</h3><p>Chọn một cột để xem tin trong giờ đó.</p><div id="bars" aria-label="Biểu đồ số bài theo giờ"></div><p class="hint" id="hourNote"></p></div>
+<div class="panel"><h3>Nguồn tin</h3><div id="publishers"></div></div></aside></div>
+</section>
+<section id="du-lieu"><div class="heading"><h2>Bản lưu buổi sáng</h2><div class="rule"></div></div>
+<div class="archive"><div><h3 id="stats">Chỉ mục RSS</h3><p id="coverage"></p><p>Mỗi dòng giữ tiêu đề và đường dẫn ở lần đầu ghi nhận. Giờ hiển thị là giờ đăng bài, có thể khác ngày diễn ra sự kiện. Nhiều báo có thể kể cùng một câu chuyện.</p><details><summary>Xem cách thu thập và tình trạng nguồn</summary><p>Các kênh RSS có thể cập nhật trễ, thiếu tin, hoặc chứa bài tài trợ. Với Tuổi Trẻ, giờ không kèm múi giờ được hiểu là UTC+7. Chỉ mục chưa kiểm chứng độc lập từng tiêu đề. Nội dung gốc thuộc các nhà xuất bản.</p><div id="checks"></div></details></div>
+<div class="downloads"><a href="data/news.jsonl" download="nhip-sang-20261231.jsonl">Tải JSONL <svg class="i"><use href="#download"/></svg></a><button id="csv">Tải CSV <svg class="i"><use href="#download"/></svg></button>
+<a href="https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31" target="_blank" rel="noopener noreferrer">Hugging Face ↗</a>
+<a href="https://github.com/shirmtry/nhip-sang-2026-12-31" target="_blank" rel="noopener noreferrer">Mã nguồn Rust ↗</a>
+<a href="data/manifest.json">Thông tin bản lưu · SHA-256 ↗</a></div></div>
+</section>
+<noscript>Bật JavaScript để lọc bài hoặc <a href="data/news.jsonl">tải chỉ mục tin</a>.</noscript>
+</main><footer class="wrap"><span>Nhịp Sáng &nbsp; / &nbsp; 31.12.2026</span><a href="#dau-trang">Lên đầu trang ↑</a></footer>
+<div role="status" id="toast" hidden></div>
+</body></html>
