@@ -198,10 +198,11 @@ fn fetch(dir: &Path) -> Result<()> {
         added: items.len() - before,
         feeds: reports,
     };
-    read_rows(&json)?;
+    let raw = serde_json::to_vec_pretty(&manifest)?;
+    validate(&raw, &json)?;
     fs::create_dir_all(dir)?;
     save(dir, "news.jsonl", &json)?;
-    save(dir, "manifest.json", &serde_json::to_vec_pretty(&manifest)?)?;
+    save(dir, "manifest.json", &raw)?;
     println!(
         "{} items (+{}), {ok}/{} feeds, {}",
         manifest.count,
@@ -217,6 +218,36 @@ fn validate(raw: &[u8], body: &[u8]) -> Result<()> {
         return Err("checksum or edition mismatch".into());
     }
     let rows = read_rows(body)?;
+    let feeds: BTreeMap<_, _> = manifest
+        .feeds
+        .iter()
+        .map(|r| (r.feed.url.as_str(), r))
+        .collect();
+    if feeds.is_empty()
+        || feeds.len() != manifest.feeds.len()
+        || manifest.added > manifest.count
+        || manifest.feeds.iter().any(|f| {
+            f.checked_at > manifest.fetched_at
+                || f.in_window + f.invalid > f.total
+                || !matches!(f.status.as_str(), "ok" | "unavailable")
+        })
+    {
+        return Err("invalid feed manifest".into());
+    }
+    for row in &rows {
+        let f = feeds
+            .get(row.feed.as_str())
+            .ok_or("row references an unknown feed")?;
+        if row.source != f.feed.source
+            || row.topic != f.feed.topic
+            || row.lang != f.feed.lang
+            || (row.assumed_tz && row.source != "Tuổi Trẻ")
+            || row.published.offset() != &vn()
+            || row.first_seen.offset() != &vn()
+        {
+            return Err(format!("inconsistent metadata for {}", row.id).into());
+        }
+    }
     if manifest.count != rows.len()
         || rows.iter().any(|r| r.first_seen > manifest.fetched_at)
         || rows.windows(2).any(|p| p[0].published < p[1].published)
@@ -238,8 +269,24 @@ fn pull(dir: &Path, revision: &str) -> Result<()> {
     {
         return Err("expected main or a 40-character commit id".into());
     }
-    let base = format!("https://huggingface.co/datasets/{REPO}/resolve/{revision}");
     let client = agent();
+    // Resolve the branch once, so a new commit between GETs cannot mix revisions.
+    #[derive(Deserialize)]
+    struct DatasetInfo {
+        sha: String,
+    }
+    let resolved = if revision == "main" {
+        let api = format!("https://huggingface.co/api/datasets/{REPO}");
+        let info: DatasetInfo = serde_json::from_slice(&download(&client, &api)?)?;
+        if info.sha.len() != 40 || !info.sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("invalid Hub revision".into());
+        }
+        info.sha
+    } else {
+        revision.to_owned()
+    };
+    println!("HF · {REPO}@{resolved}");
+    let base = format!("https://huggingface.co/datasets/{REPO}/resolve/{resolved}");
     let raw = download(&client, &format!("{base}/manifest.json"))?;
     let body = download(&client, &format!("{base}/data/news.jsonl"))?;
     validate(&raw, &body)?;
@@ -257,5 +304,47 @@ fn main() -> Result<()> {
             args.get(3).map_or("main", String::as_str),
         ),
         _ => Err("usage: nhip-sang fetch [DIR] | verify [DIR] | pull [DIR] [HF_REVISION]".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn fixture() -> (Vec<u8>, Vec<u8>) {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/data");
+        (
+            fs::read(path.join("manifest.json")).unwrap(),
+            fs::read(path.join("news.jsonl")).unwrap(),
+        )
+    }
+    #[test]
+    fn public_files_match_feed_catalog_and_checksum() {
+        let (raw, body) = fixture();
+        validate(&raw, &body).unwrap();
+        let feeds = catalog().unwrap();
+        let manifest: Manifest = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(feeds.len(), manifest.feeds.len());
+        for (f, r) in feeds.iter().zip(manifest.feeds) {
+            assert_eq!(f.url, r.feed.url);
+        }
+    }
+    #[test]
+    fn corrupt_checksum_duplicate_and_forged_source_fail() {
+        let (raw, mut body) = fixture();
+        body.push(b' ');
+        assert!(validate(&raw, &body).is_err());
+        body.pop();
+        let mut manifest: Manifest = serde_json::from_slice(&raw).unwrap();
+        for f in &mut manifest.feeds {
+            f.feed.source = "Unknown".into()
+        }
+        assert!(validate(&serde_json::to_vec(&manifest).unwrap(), &body).is_err());
+        let duplicate = body.split(|&b| b == b'\n').next().unwrap().to_owned();
+        body.extend(duplicate);
+        assert!(read_rows(&body).is_err());
+    }
+    #[test]
+    fn unknown_revision_does_not_trigger_a_request() {
+        assert!(pull(Path::new("."), "invalid/revision").is_err());
     }
 }

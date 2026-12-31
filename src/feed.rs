@@ -73,11 +73,6 @@ fn field(node: Node<'_, '_>, names: &[&str]) -> Option<String> {
         node.children()
             .find(|child| child.has_tag_name(*name))
             .and_then(|child| {
-                if *name == "link"
-                    && let Some(link) = child.attribute("href")
-                {
-                    return Some(link.to_owned());
-                }
                 let value = child
                     .descendants()
                     .filter(|n| n.is_text())
@@ -222,5 +217,38 @@ mod tests {
         );
         assert!(canonical("javascript:alert(1)").is_none());
         assert!(canonical("https://user@example.org").is_none());
+    }
+    #[test]
+    fn atom_prefers_original_publication_and_alternate_url() {
+        let xml = r#"<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+        <title>Earth &amp; sky</title><link rel="self" href="https://example.com/api/1"/>
+        <link rel="alternate" href="https://example.com/a?utm_medium=feed"/>
+        <published>2026-12-30T21:50:00-05:00</published><updated>2027-01-02T00:00:00Z</updated>
+        </entry><entry><title>Missing publish date</title><updated>2026-12-31T00:00:00Z</updated></entry></feed>"#;
+        let (start, end) = window();
+        let feed = crate::catalog().unwrap().remove(0);
+        let parsed = parse(xml, &feed, start, end, end).unwrap();
+        assert_eq!(
+            (parsed.total, parsed.invalid, parsed.items.len()),
+            (2, 1, 1)
+        );
+        let row = &parsed.items[0];
+        assert_eq!(row.published.to_rfc3339(), "2026-12-31T09:50:00+07:00");
+        assert_eq!(row.url, "https://example.com/a");
+        assert_eq!(row.title, "Earth & sky");
+    }
+    #[test]
+    fn short_rfc_year_and_unsupported_format() {
+        assert_eq!(
+            timestamp("Thu, 31 Dec 26 11:24:00 +0700", false)
+                .unwrap()
+                .0
+                .to_rfc3339(),
+            "2026-12-31T11:24:00+07:00"
+        );
+        let (start, end) = window();
+        let feed = crate::catalog().unwrap().remove(0);
+        assert!(parse("<html/>", &feed, start, end, end).is_err());
+        assert!(parse("<rss>", &feed, start, end, end).is_err());
     }
 }
