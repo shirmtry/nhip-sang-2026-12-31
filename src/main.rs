@@ -28,7 +28,7 @@ fn now() -> Stamp {
 }
 fn window() -> (Stamp, Stamp) {
     let start = vn().with_ymd_and_hms(2026, 12, 31, 0, 0, 0).unwrap();
-    (start, start + chrono::Duration::hours(12))
+    (start, start + chrono::Duration::days(1))
 }
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -78,8 +78,7 @@ struct Manifest {
     added: usize,
     feeds: Vec<Report>,
 }
-fn collect(agent: &Agent, feed: Feed) -> (Report, Vec<Item>) {
-    let (start, end) = window();
+fn collect(agent: &Agent, feed: Feed, start: Stamp, end: Stamp) -> (Report, Vec<Item>) {
     let mut report = Report {
         feed,
         checked_at: now(),
@@ -113,9 +112,8 @@ fn collect(agent: &Agent, feed: Feed) -> (Report, Vec<Item>) {
         }
     }
 }
-fn read_rows(bytes: &[u8]) -> Result<Vec<Item>> {
+fn read_rows(bytes: &[u8], start: Stamp, end: Stamp) -> Result<Vec<Item>> {
     let mut ids = HashSet::new();
-    let (start, end) = window();
     let mut items = vec![];
     for line in std::str::from_utf8(bytes)?.lines() {
         let item: Item = serde_json::from_str(line)?;
@@ -143,12 +141,18 @@ fn save(dir: &Path, name: &str, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 fn fetch(dir: &Path) -> Result<()> {
+    let (start, day_end) = window();
+    // Freeze one cutoff for all feeds, including the current second.
+    let end_exclusive = day_end.min(now() + chrono::Duration::seconds(1));
+    if end_exclusive <= start {
+        return Err("edition date has not started".into());
+    }
     let feeds = catalog()?;
     let mut map = BTreeMap::new();
     let path = dir.join("news.jsonl");
     if path.try_exists()? {
         verify(dir)?;
-        for item in read_rows(&fs::read(path)?)? {
+        for item in read_rows(&fs::read(path)?, start, end_exclusive)? {
             map.insert(item.id.clone(), item);
         }
     }
@@ -162,7 +166,7 @@ fn fetch(dir: &Path) -> Result<()> {
             .map(|f| {
                 let feed = f.clone();
                 let client = client.clone();
-                thread::spawn(move || collect(&client, feed))
+                thread::spawn(move || collect(&client, feed, start, end_exclusive))
             })
             .collect();
         for worker in workers {
@@ -188,7 +192,6 @@ fn fetch(dir: &Path) -> Result<()> {
         serde_json::to_writer(&mut json, item)?;
         json.write_all(b"\n")?;
     }
-    let (start, end_exclusive) = window();
     let manifest = Manifest {
         start,
         end_exclusive,
@@ -214,10 +217,17 @@ fn fetch(dir: &Path) -> Result<()> {
 }
 fn validate(raw: &[u8], body: &[u8]) -> Result<()> {
     let manifest: Manifest = serde_json::from_slice(raw)?;
-    if digest(body) != manifest.sha256 || (manifest.start, manifest.end_exclusive) != window() {
+    let (start, day_end) = window();
+    if digest(body) != manifest.sha256
+        || manifest.start != start
+        || manifest.end_exclusive <= start
+        || manifest.end_exclusive > day_end
+        || manifest.start.offset() != &vn()
+        || manifest.end_exclusive.offset() != &vn()
+    {
         return Err("checksum or edition mismatch".into());
     }
-    let rows = read_rows(body)?;
+    let rows = read_rows(body, manifest.start, manifest.end_exclusive)?;
     let feeds: BTreeMap<_, _> = manifest
         .feeds
         .iter()
@@ -341,7 +351,19 @@ mod tests {
         assert!(validate(&serde_json::to_vec(&manifest).unwrap(), &body).is_err());
         let duplicate = body.split(|&b| b == b'\n').next().unwrap().to_owned();
         body.extend(duplicate);
-        assert!(read_rows(&body).is_err());
+        assert!(read_rows(&body, manifest.start, manifest.end_exclusive).is_err());
+    }
+    #[test]
+    fn snapshot_cutoff_and_edition_boundaries_are_enforced() {
+        let (raw, body) = fixture();
+        let mut manifest: Manifest = serde_json::from_slice(&raw).unwrap();
+        let rows = read_rows(&body, manifest.start, manifest.end_exclusive).unwrap();
+        manifest.end_exclusive = rows[0].published;
+        assert!(validate(&serde_json::to_vec(&manifest).unwrap(), &body).is_err());
+        manifest.end_exclusive = window().1 + chrono::Duration::seconds(1);
+        assert!(validate(&serde_json::to_vec(&manifest).unwrap(), &body).is_err());
+        manifest.end_exclusive = window().0;
+        assert!(validate(&serde_json::to_vec(&manifest).unwrap(), &body).is_err());
     }
     #[test]
     fn unknown_revision_does_not_trigger_a_request() {

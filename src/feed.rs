@@ -163,7 +163,7 @@ mod tests {
     use super::*;
     use crate::window;
     #[test]
-    fn midnight_is_included_noon_is_excluded() {
+    fn today_includes_noon_and_excludes_next_midnight() {
         let (start, end) = window();
         let feed = Feed {
             source: "S".into(),
@@ -177,6 +177,7 @@ mod tests {
             "2026-12-30T17:00:00Z",
             "2026-12-31T04:59:59Z",
             "2026-12-31T05:00:00Z",
+            "2026-12-31T17:00:00Z",
             "bad",
         ]
         .iter()
@@ -190,7 +191,7 @@ mod tests {
         let parsed = parse(&xml, &feed, start, end, end).unwrap();
         assert_eq!(
             (parsed.total, parsed.invalid, parsed.items.len()),
-            (5, 1, 2)
+            (6, 1, 3)
         );
         assert_eq!(parsed.items[0].title, "A & B");
         assert_eq!(parsed.items[0].published, start);
@@ -206,7 +207,7 @@ mod tests {
         assert!(timestamp(raw, false).is_none());
         assert_eq!(
             timestamp("Thu, 31 Dec 2026 05:00:00 GMT", false),
-            Some((window().1, false))
+            Some((window().0 + chrono::Duration::hours(12), false))
         );
     }
     #[test]

@@ -2,7 +2,7 @@
 
 [**Đọc bản tin**](https://shirmtry.github.io/nhip-sang-2026-12-31/) · [**Dataset trên Hugging Face**](https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31) · [JSONL](docs/data/news.jsonl) · [Thông tin bản lưu](docs/data/manifest.json) · [Các kênh RSS](feeds.tsv)
 
-Nhịp Sáng gom những bài có **giờ đăng từ 00:00 đến trước 12:00 ngày 31/12/2026 theo UTC+7**. Bản tin có một câu chuyện mở đầu, 12 bài tuyển chọn, đồng hồ tương tác so sánh giờ giao thừa và chỉ mục từ 55 kênh của 10 nhà xuất bản.
+Nhịp Sáng gom những bài có **giờ đăng từ 00:00 ngày 31/12/2026 tới mốc bắt đầu lượt quét mới nhất theo UTC+7**, tối đa hết ngày 31/12. Mốc giờ cụ thể nằm trong `end_exclusive` của manifest và hiển thị trên website. Bản tin có một câu chuyện mở đầu, 12 bài tuyển chọn, đồng hồ tương tác so sánh giờ giao thừa và chỉ mục từ 55 kênh của 10 nhà xuất bản.
 
 - [Chuyện giao thừa](https://shirmtry.github.io/nhip-sang-2026-12-31/?q=giao+thua#dong-tin) · [Công nghệ](https://shirmtry.github.io/nhip-sang-2026-12-31/?topic=C%C3%B4ng+ngh%E1%BB%87#dong-tin) · [NASA](https://shirmtry.github.io/nhip-sang-2026-12-31/?source=NASA#dong-tin) · [Tin lúc 0 giờ](https://shirmtry.github.io/nhip-sang-2026-12-31/?hour=0#dong-tin)
 - Tìm không dấu, kết hợp chủ đề, nguồn, ngôn ngữ và giờ đăng. CSV xuất những bài khớp bộ lọc, kể cả bài chưa mở rộng. JSONL chứa toàn bộ chỉ mục.
@@ -38,7 +38,7 @@ cargo run --locked -- fetch .cache/rss
 ~~~
 
 - `fetch` đọc các kênh khai báo trong `feeds.tsv`, tối đa sáu yêu cầu đồng thời. Nếu thư mục đích có dữ liệu hợp lệ, lệnh gộp theo URL và giữ lần thấy đầu tiên. Thư mục mặc định là `docs/data`.
-- Khung giờ được cố định cho số báo này. RSS thay đổi liên tục, chạy lại sau ngày xuất bản có thể thu được ít bài hoặc không còn bài nào. Dùng `pull` để lấy bản đã lưu. Khi không có dữ liệu hoặc dưới một nửa số kênh phản hồi hợp lệ, trình thu thập sẽ báo lỗi và giữ bản cũ.
+- `fetch` chốt một mốc giờ chung khi bắt đầu, lấy bài từ đầu ngày 31/12/2026 tới mốc đó và giữ nguyên các bài đã thu thập; sau hết ngày chỉ nhận bài trước 00:00 ngày 01/01/2027. Có thể đọc, xác thực và gộp tiếp bản lưu buổi sáng cũ. RSS thay đổi liên tục, chạy lại sau ngày xuất bản có thể thu được ít bài hoặc không còn bài nào. Dùng `pull` để lấy bản đã lưu. Khi không có dữ liệu hoặc dưới một nửa số kênh phản hồi hợp lệ, trình thu thập sẽ báo lỗi và giữ bản cũ. Website hiển thị bản lưu, không tự chạy crawler khi mở trang.
 - GitHub Pages phục vụ thư mục `docs/` trên nhánh `main`. Để xem trên máy, chạy `python -m http.server 8000 --bind 127.0.0.1 --directory docs` và mở [localhost](http://127.0.0.1:8000/). Trang đọc JSONL qua HTTP và dùng phông chữ cục bộ.
 
 ## Dữ liệu và giới hạn
@@ -54,7 +54,7 @@ Lượt thu thập đầu diễn ra khoảng **11:18 giờ Việt Nam**, đọc 
 | `published`, `first_seen` | Giờ đăng và lần đầu trình thu thập thấy URL, ISO 8601 theo UTC+7 |
 | `assumed_tz` | Đúng khi giờ của Tuổi Trẻ thiếu múi giờ và được hiểu là UTC+7 |
 
-Manifest ghi số bài, lần cập nhật, số URL mới, SHA-256 và kết quả từng kênh. Tổng số mục trong từng kênh có thể khác số URL sau khi gộp. Mốc thời gian UTC tương ứng là từ 17:00 ngày 30/12 đến trước 05:00 ngày 31/12/2026.
+Manifest ghi khung giờ đăng bài (`start`, `end_exclusive`), lần kết thúc quét (`fetched_at`), số bài, số URL mới, SHA-256 và kết quả từng kênh. Tổng số mục trong từng kênh có thể khác số URL sau khi gộp. Mốc đầu ngày tương ứng 17:00 ngày 30/12 theo UTC; mốc cuối ngày là 17:00 ngày 31/12/2026 theo UTC.
 
 ## Kiểm thử giao diện và phát hành
 

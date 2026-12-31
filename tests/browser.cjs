@@ -55,6 +55,26 @@ async function verify(engine, url) {
     await page.evaluate(() => document.fonts.ready);
     const count = Number(await loc("#total").innerText());
     assert.ok(count >= 1);
+    const manifest = await (
+      await page.request.get(new URL("data/manifest.json", url).href)
+    ).json();
+    assert.equal(count, manifest.count);
+    assert.ok(
+      (await loc("#period").innerText()).includes(
+        manifest.end_exclusive.slice(11, 19),
+      ),
+    );
+    const hours = Math.min(
+      24,
+      Math.ceil(
+        (Date.parse(manifest.end_exclusive) - Date.parse(manifest.start)) /
+          3600000,
+      ),
+    );
+    assert.equal(await loc("[data-hour]").count(), hours);
+    const latestHour = Number(
+      (await loc(".story time").first().innerText()).slice(0, 2),
+    );
     assert.equal(await loc("#failure").isVisible(), false);
     assert.equal(await loc(".pick").count(), 3);
     await click("#nextPicks");
@@ -133,6 +153,21 @@ async function verify(engine, url) {
     await page.goto(share.href);
     await loc(".story").first().waitFor();
     assert.equal(await number(), n);
+    const hourly = new URL(url);
+    hourly.searchParams.set("hour", String(latestHour));
+    await page.goto(hourly.href);
+    await loc(".story").first().waitFor();
+    assert.equal(
+      await loc('[data-hour="' + latestHour + '"]').getAttribute(
+        "aria-pressed",
+      ),
+      "true",
+    );
+    assert.ok(
+      (await loc(".story time").allInnerTexts()).every(
+        (t) => Number(t.slice(0, 2)) === latestHour,
+      ),
+    );
     assert.deepEqual(errors, []);
     console.log(
       engine.name(),

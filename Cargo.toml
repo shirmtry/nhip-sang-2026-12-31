@@ -3,7 +3,7 @@ name = "nhip-sang"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Collect and verify a Vietnamese morning news index from public RSS and Atom feeds"
+description = "Collect and verify a Vietnamese news index from public RSS and Atom feeds"
 
 [dependencies]
 chrono = { version = "0.4", features = ["serde"] }

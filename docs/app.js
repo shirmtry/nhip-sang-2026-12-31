@@ -273,7 +273,15 @@ function resetFilters() {
 function init(meta) {
   const publishers = counts("source"),
     topics = counts("topic");
-  const finished = meta.fetched_at >= meta.end_exclusive;
+  const finished =
+    meta.end_exclusive.startsWith("2027-01-01") &&
+    meta.fetched_at >= meta.end_exclusive;
+  const cutoff =
+    meta.end_exclusive.slice(11, 19) +
+    (meta.end_exclusive.slice(0, 10) !== meta.start.slice(0, 10)
+      ? " ngày 01/01/2027"
+      : "");
+  byId("period").textContent = "00:00 – " + cutoff + " · Giờ Việt Nam";
   byId("stamp").textContent =
     (finished ? "Đã chốt " : "Cập nhật ") + hhmm(meta.fetched_at);
   byId("total").textContent = rows.length;
@@ -285,7 +293,9 @@ function init(meta) {
     topics.length +
     " chủ đề";
   byId("coverage").textContent =
-    "Khung giờ đăng từ 00:00 đến trước 12:00 ngày 31/12/2026 (UTC+7). Lần đầu thu thập lúc " +
+    "Bài đăng từ 00:00 ngày 31/12/2026 đến trước " +
+    cutoff +
+    " (UTC+7). Lần đầu thu thập lúc " +
     hhmm(rows.map((r) => r.first_seen).sort()[0]) +
     ", kiểm tra gần nhất lúc " +
     meta.fetched_at.slice(11, 19) +
@@ -330,7 +340,10 @@ function init(meta) {
         "</span></button>",
     )
     .join("");
-  const bars = Array(12).fill(0);
+  const hours = Math.ceil(
+    (Date.parse(meta.end_exclusive) - Date.parse(meta.start)) / 3600000,
+  );
+  const bars = Array(Math.min(24, hours)).fill(0);
   rows.forEach((row) => bars[Number(row.published.slice(11, 13))]++);
   byId("bars").innerHTML = bars
     .map(
@@ -453,7 +466,10 @@ function restoreFilters() {
   }
   if (rows.some((r) => r.topic === params.get("topic")))
     topic = params.get("topic");
-  if (params.has("hour") && /^(?:[0-9]|1[01])$/.test(params.get("hour")))
+  if (
+    params.has("hour") &&
+    /^(?:[0-9]|1[0-9]|2[0-3])$/.test(params.get("hour"))
+  )
     hour = Number(params.get("hour"));
 }
 async function shareFilters() {

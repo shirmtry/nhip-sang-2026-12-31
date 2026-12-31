@@ -27,10 +27,12 @@ def main():
     stats = '\n'.join(f'| {name} | {total} |' for name, total in counts.most_common())
     checks = manifest['feeds']
     stamp = manifest['fetched_at']
+    cutoff = manifest['end_exclusive']
+    size = 'n<1K' if len(rows) < 1000 else '1K<n<10K'
     card = f'''---
 pretty_name: Nhịp Sáng · 31/12/2026
 language: [vi, en]
-size_categories: [n<1K]
+size_categories: [{size}]
 tags: [rss, news, vietnam, rust, metadata]
 configs:
 - config_name: default
@@ -50,7 +52,7 @@ configs:
 
 ## Phạm vi và cách đọc
 
-- Giờ **đăng bài** thuộc khoảng từ 00:00:00 đến trước 12:00:00 ngày 31/12/2026 (UTC+7). Sự kiện được kể có thể diễn ra vào ngày khác. Quét hồi cứu lần đầu lúc {min(r['first_seen'] for r in rows)[11:19]}, sau đó lấy hợp các URL đã thấy.
+- Giờ **đăng bài** thuộc khoảng từ {manifest['start']} đến trước {cutoff}. Mỗi lượt quét chốt một mốc giờ chung khi bắt đầu; giữ các URL đã thấy từ những lượt trước. Sự kiện được kể có thể diễn ra vào ngày khác. Quét hồi cứu lần đầu lúc {min(r['first_seen'] for r in rows)[11:19]} theo UTC+7.
 - Mỗi dòng JSON là một URL duy nhất. Các báo có thể viết về cùng sự kiện. Kênh RSS có thể lưu đệm, bỏ bài, đưa tin tài trợ hoặc thay đổi về sau. Dữ liệu giữ tiêu đề ở lần gặp đầu tiên, chưa kiểm chứng độc lập từng tin.
 - Chỉ mục chủ yếu bằng tiếng Việt, có một số nguồn tiếng Anh. Phân bố phản ánh các kênh đã chọn, không đại diện cho mức độ quan trọng hay toàn bộ báo chí trong ngày.
 - Giữ nguyên quyền của nhà xuất bản với tiêu đề và bài gốc. Chỉ chia sẻ siêu dữ liệu, không kèm toàn văn, ảnh hay bình luận. Hãy xem điều khoản của từng nguồn khi sử dụng lại.
