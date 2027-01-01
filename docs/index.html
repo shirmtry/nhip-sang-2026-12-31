@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nhịp Sáng · Chuyện đáng đọc ngày 31/12/2026</title>
+    <title>Nhịp Sáng · Bản tin theo ngày</title>
     <meta
       name="description"
-      content="Tin ngày 31/12/2026, cập nhật theo từng lượt quét RSS. Đọc tuyển chọn, tìm bài theo giờ đăng và tải chỉ mục tin theo giờ Việt Nam."
+      content="Chọn bản tin theo ngày Việt Nam, tìm bài theo giờ đăng và tải chỉ mục RSS đã lưu."
     />
     <meta name="theme-color" content="#faf8f2" />
     <meta name="referrer" content="no-referrer" />
@@ -54,8 +54,13 @@
     </header>
     <main class="wrap">
       <div class="edition">
-        <span>Thứ Năm <b>·</b> 31 tháng 12 năm 2026</span
-        ><span class="period" id="period">31/12/2026 <b>·</b> Giờ Việt Nam</span
+        <label class="edition-choice" for="editionDate">Bản tin
+          <select id="editionDate" disabled aria-label="Chọn ngày bản tin">
+            <option>Đang tải…</option>
+          </select>
+        </label>
+        <span id="editionLabel"></span
+        ><span class="period" id="period">Giờ Việt Nam · UTC+7</span
         ><span class="checked" id="stamp">Đang đọc bản tin…</span>
       </div>
       <div id="failure" role="alert" hidden>
@@ -64,11 +69,11 @@
           >mở bản lưu trên Hugging Face</a
         >.
       </div>
-      <article class="hero">
+      <article class="hero" id="hero" hidden>
         <div class="copy">
-          <div class="kicker"><span></span> Câu chuyện hôm nay</div>
-          <h1>Nơi nào đón năm mới lúc <em>5&nbsp;giờ chiều</em> ở Việt Nam?</h1>
-          <p>
+          <div class="kicker" id="heroKicker"><span></span> Câu chuyện hôm nay</div>
+          <h1 id="heroHeading">Nơi nào đón năm mới lúc <em>5&nbsp;giờ chiều</em> ở Việt Nam?</h1>
+          <p id="heroBody">
             Kiritimati đón năm 2027 sớm hơn Hà Nội 7 tiếng. Cũng giữa Thái Bình
             Dương, người dân đảo Niue phải đợi thêm 25 tiếng nữa mới tới giao
             thừa.
@@ -81,10 +86,10 @@
               target="_blank"
               rel="noopener noreferrer"
               >Đọc bài gốc <svg class="i"><use href="#external" /></svg></a
-            ><span>VnExpress <b>·</b> 09:00</span><span id="heroSave"></span>
+            ><span id="heroSource">VnExpress <b>·</b> 09:00</span><span id="heroSave"></span>
           </div>
         </div>
-        <figure>
+        <figure id="heroFigure">
           <img
             src="island.svg"
             width="800"
@@ -95,7 +100,7 @@
           <figcaption>Kiritimati, Kiribati &nbsp; / &nbsp; UTC+14</figcaption>
         </figure>
       </article>
-      <details class="world">
+      <details class="world" id="worldClock" hidden>
         <summary>
           So sánh giờ giao thừa ở 4 nơi <span>UTC−11 đến UTC+14</span>
         </summary>
@@ -129,12 +134,13 @@
       </details>
       <section id="chon-loc">
         <div class="heading">
-          <h2>Đáng đọc hôm nay</h2>
+          <h2 id="picksHeading">Đáng đọc hôm nay</h2>
           <div class="rule"></div>
           <button id="nextPicks">
             Xem thêm <svg class="i"><use href="#arrow" /></svg>
           </button>
         </div>
+        <p id="picksNote" class="picks-note" hidden></p>
         <div id="picks" class="picks"></div>
       </section>
       <section id="dong-tin">
@@ -218,7 +224,7 @@
             </details>
           </div>
           <div class="downloads">
-            <a href="data/news.jsonl" download="nhip-sang-20261231.jsonl"
+            <a id="jsonDownload" href="data/news.jsonl" download="nhip-sang-20261231.jsonl"
               >JSONL đầy đủ <svg class="i"><use href="#download" /></svg></a
             ><button id="csv">
               Tải CSV <svg class="i"><use href="#download" /></svg>
@@ -235,7 +241,7 @@
               rel="noopener noreferrer"
               >Mã nguồn Rust ↗</a
             >
-            <a href="data/manifest.json">Thông tin bản lưu · SHA-256 ↗</a>
+            <a id="manifestLink" href="data/manifest.json">Thông tin bản lưu · SHA-256 ↗</a>
           </div>
         </div>
       </section>
@@ -245,7 +251,7 @@
       >
     </main>
     <footer class="wrap">
-      <span>Nhịp Sáng &nbsp; / &nbsp; 31.12.2026</span
+      <span id="footerEdition">Nhịp Sáng · Giờ Việt Nam</span
       ><a href="#dau-trang">Lên đầu trang ↑</a>
     </footer>
     <div role="status" id="toast" hidden></div>

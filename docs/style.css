@@ -173,6 +173,33 @@ nav {
   font-size: 13px;
   font-weight: 530;
   font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.edition-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edition-choice select {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  max-width: 100%;
+}
+.hero.metadata-lead {
+  grid-template-columns: 1fr;
+}
+.hero.metadata-lead h1 {
+  max-width: 35ch;
+}
+.hero.metadata-lead .lead-actions {
+  flex-wrap: wrap;
+}
+.picks-note {
+  color: var(--muted);
+  margin: -8px 0 18px;
+  font-size: 13px;
 }
 b {
   margin: 0 4px;

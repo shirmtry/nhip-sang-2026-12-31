@@ -201,6 +201,46 @@ mod tests {
         );
     }
     #[test]
+    fn january_editions_use_vietnam_midnight_and_allow_retrospective_collection() {
+        let feed = crate::catalog().unwrap().remove(0);
+        for (date, expected_utc) in [
+            ("2027-01-01", "2026-12-31T17:00:00+00:00"),
+            ("2027-01-02", "2027-01-01T17:00:00+00:00"),
+        ] {
+            let (start, end) = crate::edition_window(crate::parse_date(date).unwrap()).unwrap();
+            assert_eq!(start.with_timezone(&chrono::Utc).to_rfc3339(), expected_utc);
+            assert_eq!((end - start).num_hours(), 24);
+            let seen = end + chrono::Duration::days(1);
+            let mut xml = String::from("<rss><channel>");
+            for (i, stamp) in [
+                start - chrono::Duration::seconds(1),
+                start,
+                end - chrono::Duration::seconds(1),
+                end,
+            ]
+            .iter()
+            .enumerate()
+            {
+                xml += &format!(
+                    "<item><title>Boundary {i}</title><link>https://example.org/{date}/{i}</link><pubDate>{}</pubDate></item>",
+                    stamp.with_timezone(&chrono::Utc).to_rfc3339()
+                );
+            }
+            xml += "</channel></rss>";
+            let parsed = parse(&xml, &feed, start, end, seen).unwrap();
+            assert_eq!(
+                (parsed.total, parsed.invalid, parsed.items.len()),
+                (4, 0, 2)
+            );
+            assert_eq!(parsed.items[0].published, start);
+            assert_eq!(
+                parsed.items[1].published,
+                end - chrono::Duration::seconds(1)
+            );
+            assert!(parsed.items.iter().all(|row| row.first_seen == seen));
+        }
+    }
+    #[test]
     fn local_time_is_only_for_known_feed() {
         let raw = "12/31/2026 12:00:00 AM";
         assert_eq!(timestamp(raw, true), Some((window().0, true)));

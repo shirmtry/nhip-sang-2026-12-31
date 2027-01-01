@@ -1,49 +1,59 @@
-# Nhịp Sáng · 31/12/2026
+# Nhịp Sáng · Bản tin theo ngày
 
-[**Đọc bản tin**](https://shirmtry.github.io/nhip-sang-2026-12-31/) · [**Dataset trên Hugging Face**](https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31) · [JSONL](docs/data/news.jsonl) · [Thông tin bản lưu](docs/data/manifest.json) · [Các kênh RSS](feeds.tsv)
+[**Đọc bản tin**](https://shirmtry.github.io/nhip-sang-2026-12-31/) · [**Dataset trên Hugging Face**](https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31) · [Danh sách bản ngày](docs/editions.json) · [Các kênh RSS](feeds.tsv)
 
-Nhịp Sáng gom những bài có **giờ đăng từ 00:00 ngày 31/12/2026 tới mốc bắt đầu lượt quét mới nhất theo UTC+7**, tối đa hết ngày 31/12. Mốc giờ cụ thể nằm trong `end_exclusive` của manifest và hiển thị trên website. Bản tin có một câu chuyện mở đầu, 12 bài tuyển chọn, đồng hồ tương tác so sánh giờ giao thừa và chỉ mục từ 55 kênh của 10 nhà xuất bản.
+Nhịp Sáng gom những bài có **giờ đăng trong ngày đã chọn theo giờ Việt Nam (UTC+7)**, tới mốc bắt đầu lượt quét gần nhất. Mỗi ngày có JSONL và manifest riêng; `end_exclusive` ghi chính xác mốc giờ đăng được nhận. Website mở bản mới nhất và cho chọn ngày hoặc dùng liên kết `?date=YYYY-MM-DD`.
 
-- [Chuyện giao thừa](https://shirmtry.github.io/nhip-sang-2026-12-31/?q=giao+thua#dong-tin) · [Công nghệ](https://shirmtry.github.io/nhip-sang-2026-12-31/?topic=C%C3%B4ng+ngh%E1%BB%87#dong-tin) · [NASA](https://shirmtry.github.io/nhip-sang-2026-12-31/?source=NASA#dong-tin) · [Tin lúc 0 giờ](https://shirmtry.github.io/nhip-sang-2026-12-31/?hour=0#dong-tin)
-- Tìm không dấu, kết hợp chủ đề, nguồn, ngôn ngữ và giờ đăng. CSV xuất những bài khớp bộ lọc, kể cả bài chưa mở rộng. JSONL chứa toàn bộ chỉ mục.
-- Danh sách đã lưu nằm trong trình duyệt. Nút chia sẻ sao chép liên kết có bộ lọc và từ khóa tìm kiếm do bạn chọn. Nội dung bài gốc mở ở trang nhà xuất bản.
+| Bản ngày | Dữ liệu | Thông tin lượt quét |
+|---|---|---|
+| [31/12/2026](https://shirmtry.github.io/nhip-sang-2026-12-31/?date=2026-12-31) | [JSONL gốc](docs/data/news.jsonl) | [Manifest](docs/data/manifest.json) |
+| [01/01/2027](https://shirmtry.github.io/nhip-sang-2026-12-31/?date=2027-01-01) | [JSONL](docs/data/2027-01-01/news.jsonl) | [Manifest](docs/data/2027-01-01/manifest.json) |
+| [02/01/2027](https://shirmtry.github.io/nhip-sang-2026-12-31/?date=2027-01-02) | [JSONL](docs/data/2027-01-02/news.jsonl) | [Manifest](docs/data/2027-01-02/manifest.json) |
 
-## Lấy dữ liệu bằng Rust
+Tìm không dấu, kết hợp chủ đề, nguồn, ngôn ngữ và giờ đăng. CSV xuất toàn bộ bài khớp bộ lọc. Danh sách đã lưu nằm trong trình duyệt; liên kết chia sẻ giữ ngày cùng các bộ lọc. Nội dung bài gốc mở ở trang nhà xuất bản. Bản 31/12 giữ câu chuyện giao thừa, 12 tuyển chọn và đồng hồ so sánh giờ đón năm mới.
 
-Cài Rust stable có Cargo. Bộ mã được kiểm tra với Rust 1.101.0. Tải dữ liệu công khai không cần tài khoản hoặc token.
+## Tải bản đã lưu bằng Rust
+
+Cài Rust stable có Cargo. Tải dữ liệu công khai không cần tài khoản hoặc token.
 
 ~~~sh
 git clone https://github.com/shirmtry/nhip-sang-2026-12-31.git
 cd nhip-sang-2026-12-31
-cargo run --locked -- pull .cache/hf
-cargo run --locked -- verify .cache/hf
+cargo run --locked -- pull .cache/2027-01-01 --date 2027-01-01
+cargo run --locked -- verify .cache/2027-01-01
+cargo run --locked -- pull .cache/2027-01-02 --date 2027-01-02
+cargo run --locked -- verify .cache/2027-01-02
 ~~~
 
-Lệnh `pull` tra mã commit của Hugging Face, tải JSONL và manifest ở đúng phiên bản đó, kiểm tra SHA-256, cửa sổ giờ, nguồn, mã bài và thứ tự rồi mới ghi ra đĩa. Để lấy lại bản đầu gồm 155 bài, dùng mã commit của **dataset** ở đối số cuối.
+Lệnh `pull [DIR] [HF_REVISION] --date YYYY-MM-DD` ghim một commit Hugging Face rồi tải JSONL và manifest cùng phiên bản. Trình xác thực kiểm tra SHA-256, khung giờ, nguồn, mã bài và thứ tự trước khi ghi. `verify [DIR]` đọc ngày từ manifest nên kiểm tra được mọi bản.
+
+Không truyền `--date` cho `pull` để tải bản gốc 31/12/2026. Bản gốc giữ đường dẫn Hub `data/news.jsonl` và `manifest.json`; bản mới nằm trong `data/YYYY-MM-DD/`. Để lấy lại lần phát hành đầu gồm 155 bài:
 
 ~~~sh
 cargo run --locked -- pull .cache/first d13c3ba1b692460dc254e637dd99c2926a66d130
+cargo run --locked -- verify .cache/first
 ~~~
 
-[Danh sách bản chụp trên Hub](https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31/commits/main) lưu cả những lần trước khi mở rộng danh sách kênh. Mã commit của Hub và GitHub khác nhau.
+Có thể thêm mã commit 40 ký tự của **dataset** sau thư mục để tải đúng một phiên bản của ngày mới, ví dụ `pull .cache/pinned COMMIT_ID --date 2027-01-01`. [Lịch sử Hub](https://huggingface.co/datasets/SHIRMTRY/nhip-sang-2026-12-31/commits/main) và lịch sử GitHub dùng mã commit khác nhau.
 
-## Kiểm tra bản trong Git và thử đọc RSS
+## Thu thập RSS cho từng ngày
 
 ~~~sh
-cargo run --locked -- verify
-cargo test --locked
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo run --locked -- fetch .cache/rss
+cargo run --locked -- fetch docs/data/2027-01-01 --date 2027-01-01
+cargo run --locked -- fetch docs/data/2027-01-02 --date 2027-01-02
+cargo run --locked -- verify docs/data/2027-01-01
+cargo run --locked -- verify docs/data/2027-01-02
 ~~~
 
-- `fetch` đọc các kênh khai báo trong `feeds.tsv`, tối đa sáu yêu cầu đồng thời. Nếu thư mục đích có dữ liệu hợp lệ, lệnh gộp theo URL và giữ lần thấy đầu tiên. Thư mục mặc định là `docs/data`.
-- `fetch` chốt một mốc giờ chung khi bắt đầu, lấy bài từ đầu ngày 31/12/2026 tới mốc đó và giữ nguyên các bài đã thu thập; sau hết ngày chỉ nhận bài trước 00:00 ngày 01/01/2027. Có thể đọc, xác thực và gộp tiếp bản lưu buổi sáng cũ. RSS thay đổi liên tục, chạy lại sau ngày xuất bản có thể thu được ít bài hoặc không còn bài nào. Dùng `pull` để lấy bản đã lưu. Khi không có dữ liệu hoặc dưới một nửa số kênh phản hồi hợp lệ, trình thu thập sẽ báo lỗi và giữ bản cũ. Website hiển thị bản lưu, không tự chạy crawler khi mở trang.
-- GitHub Pages phục vụ thư mục `docs/` trên nhánh `main`. Để xem trên máy, chạy `python -m http.server 8000 --bind 127.0.0.1 --directory docs` và mở [localhost](http://127.0.0.1:8000/). Trang đọc JSONL qua HTTP và dùng phông chữ cục bộ.
+`fetch [DIR] --date YYYY-MM-DD` đọc các kênh trong `feeds.tsv`, tối đa sáu yêu cầu đồng thời, mỗi máy chủ một yêu cầu trong mỗi đợt và nghỉ một giây giữa các đợt. Chạy lần lượt khi thu nhiều ngày để giảm nguy cơ bị nguồn giới hạn truy cập. Ngày được hiểu theo UTC+7. Mỗi lượt lấy bài từ 00:00 ngày chọn tới mốc quét chung, tối đa trước 00:00 ngày kế tiếp. Ví dụ ngày 01/01/2027 tương ứng từ **17:00 UTC ngày 31/12/2026 đến trước 17:00 UTC ngày 01/01/2027**; ngày 02/01 tương ứng 17:00 UTC ngày 01/01 đến trước 17:00 UTC ngày 02/01.
+
+Nếu thư mục đích đã có bản hợp lệ của cùng ngày, lệnh gộp theo URL, giữ tiêu đề và lần thấy đầu tiên. Dùng thư mục riêng cho từng ngày. Bản gốc tại `docs/data` tiếp tục là ngày 31/12/2026. Không có dữ liệu hoặc dưới một nửa số kênh phản hồi hợp lệ thì lệnh báo lỗi và giữ bản cũ.
+
+**Thu hồi cứu phụ thuộc những mục còn trong RSS tại lúc quét.** Ngày 01/01 được quét vào ngày 02/01 có thể thiếu bài đã trôi khỏi kênh; một ngày đã kết thúc không đồng nghĩa đã thu đầy đủ. Khi nguồn không còn mục phù hợp, dùng `pull` để lấy bản đã lưu. Website hiển thị bản lưu; mở trang không tự chạy crawler.
+
+`docs/editions.json` liệt kê `{date, path}` của từng bản và trường `latest`. Chỉ thêm ngày sau khi đã thu thập và xác thực thành công. `path` tính từ thư mục `docs/`: `data` cho bản gốc, `data/YYYY-MM-DD` cho bản mới.
 
 ## Dữ liệu và giới hạn
-
-Lượt thu thập đầu diễn ra khoảng **11:18 giờ Việt Nam**, đọc lại bài của cả buổi sáng có trong RSS. Thời điểm đăng có thể khác thời điểm xảy ra sự kiện. Bản lưu có thể thiếu tin do bộ nhớ đệm, giới hạn độ dài của kênh hoặc bài đã bị rút. Nhiều URL có thể cùng kể một sự kiện. Tiêu đề trong chỉ mục có thể bao gồm bài bình luận, thông cáo và tin tài trợ, chưa được kiểm chứng độc lập từng bài.
 
 | Trường JSONL | Ý nghĩa |
 |---|---|
@@ -54,11 +64,26 @@ Lượt thu thập đầu diễn ra khoảng **11:18 giờ Việt Nam**, đọc 
 | `published`, `first_seen` | Giờ đăng và lần đầu trình thu thập thấy URL, ISO 8601 theo UTC+7 |
 | `assumed_tz` | Đúng khi giờ của Tuổi Trẻ thiếu múi giờ và được hiểu là UTC+7 |
 
-Manifest ghi khung giờ đăng bài (`start`, `end_exclusive`), lần kết thúc quét (`fetched_at`), số bài, số URL mới, SHA-256 và kết quả từng kênh. Tổng số mục trong từng kênh có thể khác số URL sau khi gộp. Mốc đầu ngày tương ứng 17:00 ngày 30/12 theo UTC; mốc cuối ngày là 17:00 ngày 31/12/2026 theo UTC.
+Manifest ghi khung giờ đăng (`start`, `end_exclusive`), kết thúc quét (`fetched_at`), tổng bài, số URL mới, SHA-256 và kết quả từng kênh. Số mục trong RSS có thể khác số URL sau khi gộp. Lần đầu thu thập từng bài nằm trong `first_seen`; không nhầm thời điểm đó với giờ đăng hoặc thời điểm sự kiện xảy ra.
 
-## Kiểm thử giao diện và phát hành
+Bản lưu có thể thiếu tin do bộ nhớ đệm, giới hạn độ dài kênh hoặc bài đã rút. Nhiều URL có thể kể cùng một sự kiện. Tiêu đề có thể gồm bình luận, thông cáo và tin tài trợ; chưa kiểm chứng độc lập từng bài. Phân bố nguồn phản ánh danh sách kênh đã chọn.
 
-Kiểm thử trình duyệt dùng Node.js và Playwright Core 1.66.1. Cài Chromium, Firefox và WebKit tương ứng trước khi chạy.
+## Kiểm tra và phát hành
+
+~~~sh
+cargo test --locked
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+python tools/publish.py --card-out .cache/dataset-card.md
+~~~
+
+`publish.py` mặc định chỉ kiểm tra tại chỗ: gọi trình xác thực Rust cho mọi bản trong catalog, đối chiếu ngày/SHA-256/số bài và tạo thẻ dataset từ manifest thực tế. `--card-out` lưu thẻ để xem trước. Chỉ khi có `--publish`, script mới dùng SDK Python `huggingface_hub` để gửi các bản, catalog, danh sách kênh và thẻ mô tả trong **một commit** tới dataset hiện có. Cấu hình Hub `default` giữ bản gốc; ngày mới có cấu hình riêng tên `YYYY-MM-DD`.
+
+~~~sh
+python tools/publish.py --publish
+~~~
+
+Kiểm thử trình duyệt dùng Node.js và Playwright Core 1.66.1, với Chromium, Firefox và WebKit tương ứng:
 
 ~~~sh
 npm install --no-save --no-package-lock playwright-core@1.66.1
@@ -67,6 +92,6 @@ node tests/browser.cjs
 node tests/browser.cjs https://shirmtry.github.io/nhip-sang-2026-12-31/
 ~~~
 
-Phần lấy RSS, tải lại và xác thực dữ liệu viết bằng Rust. Tệp `tools/publish.py` dùng SDK `huggingface_hub` của Python để gửi tệp, thông tin kênh và thẻ mô tả trong một commit. Chạy không tham số chỉ kiểm tra tại chỗ. Người duy trì có quyền ghi dataset dùng `python tools/publish.py --publish` sau khi chạy `verify`. Không đưa thông tin đăng nhập vào mã nguồn.
+GitHub Pages phục vụ `docs/` trên nhánh `main`. Xem tại máy bằng `python -m http.server 8000 --bind 127.0.0.1 --directory docs`, rồi mở [localhost](http://127.0.0.1:8000/). Trang tải dữ liệu qua HTTP và dùng phông chữ cục bộ.
 
-Chỉ mục chỉ lưu siêu dữ liệu và đường dẫn. Quyền đối với tiêu đề, ảnh và bài viết gốc thuộc về nhà xuất bản. Tranh đảo san hô là minh họa SVG. Phông [Inter](docs/fonts/inter-OFL.txt) và [Lora](docs/fonts/lora-OFL.txt) đi kèm giấy phép SIL Open Font License.
+Chỉ mục lưu siêu dữ liệu và đường dẫn. Quyền đối với tiêu đề, ảnh và bài viết gốc thuộc nhà xuất bản. Tranh đảo san hô là minh họa SVG. Phông [Inter](docs/fonts/inter-OFL.txt) và [Lora](docs/fonts/lora-OFL.txt) kèm giấy phép SIL Open Font License.

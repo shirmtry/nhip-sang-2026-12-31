@@ -94,11 +94,8 @@ const picks = [
     "Kế hoạch đón 2027 ở Hà Nội có hồ Hoàn Kiếm, hồ Tây, khu Mỹ Đình, hồ Văn Quán và một điểm bắn tầm thấp tại Sơn Đồng.",
   ],
 ];
-const key = "nhip-sang:20261231:saved";
+let edition, key;
 let saved = new Set();
-try {
-  saved = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-} catch {}
 let rows = [],
   filtered = [],
   topic = "",
@@ -151,8 +148,10 @@ function link(row, label) {
   );
 }
 function renderPicks() {
-  byId("picks").innerHTML = picks
-    .slice(0, allPicks ? picks.length : 3)
+  const legacy = edition.date === "2026-12-31";
+  const selections = legacy ? picks : selectHeadlines();
+  byId("picks").innerHTML = selections
+    .slice(0, allPicks ? selections.length : 3)
     .map(([id, tag, title, body]) => {
       const row = rows.find((r) => r.id === id);
       if (!row) return "";
@@ -164,9 +163,9 @@ function renderPicks() {
         bookmark(row) +
         "</div><h3>" +
         link(row, title) +
-        "</h3><p>" +
-        escapeText(body) +
-        '</p><div class="meta bottom">' +
+        "</h3>" +
+        (body ? "<p>" + escapeText(body) + "</p>" : "") +
+        '<div class="meta bottom">' +
         link(row, row.source + (row.lang === "en" ? " · EN" : "")) +
         "</div></article>"
       );
@@ -176,6 +175,53 @@ function renderPicks() {
     ? "Thu gọn ↑"
     : "Xem thêm " + icon("arrow");
   byId("nextPicks").setAttribute("aria-expanded", String(allPicks));
+  byId("nextPicks").hidden = selections.length <= 3;
+}
+function selectHeadlines() {
+  const chosen = [], sources = new Set();
+  for (const row of rows) {
+    if (!sources.has(row.source)) {
+      chosen.push(row);
+      sources.add(row.source);
+    }
+    if (chosen.length === 12) break;
+  }
+  for (const row of rows) {
+    if (chosen.length === 12) break;
+    if (!chosen.includes(row)) chosen.push(row);
+  }
+  return chosen.map((r) => [r.id, r.topic, r.title, ""]);
+}
+const dateLabel = (date) => date.slice(8, 10) + "/" + date.slice(5, 7) + "/" + date.slice(0, 4);
+function updateEdition(meta) {
+  const label = dateLabel(edition.date);
+  document.title = "Nhịp Sáng · Chuyện đáng đọc ngày " + label;
+  document.querySelector('meta[name="description"]').content =
+    "Bản lưu tin ngày " + label + " theo giờ Việt Nam (UTC+7). Tìm bài theo nguồn, chủ đề và giờ đăng.";
+  byId("editionLabel").textContent = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  }).format(new Date(edition.date + "T00:00:00Z"));
+  byId("footerEdition").textContent = "Nhịp Sáng · " + label;
+  byId("jsonDownload").href = edition.path + "/news.jsonl";
+  byId("jsonDownload").download = "nhip-sang-" + edition.date.replaceAll("-", "") + ".jsonl";
+  byId("manifestLink").href = edition.path + "/manifest.json";
+  const legacy = edition.date === "2026-12-31";
+  byId("worldClock").hidden = !legacy;
+  byId("heroFigure").hidden = !legacy;
+  byId("hero").classList.toggle("metadata-lead", !legacy);
+  byId("picksHeading").textContent = legacy ? "Đáng đọc hôm nay" : "Tiêu đề từ các nguồn";
+  byId("picksNote").hidden = legacy;
+  byId("picksNote").textContent = "Ưu tiên bài mới nhất từ mỗi nguồn, sau đó bổ sung theo giờ đăng. Giữ nguyên tiêu đề RSS; chưa thẩm định độc lập.";
+  const lead = legacy ? rows.find((r) => r.id === "3b7f47e033fa92b8") : rows[0];
+  if (!legacy) {
+    byId("heroKicker").textContent = "Mới nhất trong bản lưu · " + label;
+    byId("heroHeading").textContent = lead.title;
+    byId("heroBody").textContent = "Tiêu đề do " + lead.source + " cung cấp qua RSS, thuộc mục " + lead.topic + ". Mở bài gốc để đọc nội dung.";
+    byId("heroLink").href = lead.url;
+    byId("heroSource").textContent = lead.source + " · " + hhmm(lead.published);
+  }
+  byId("heroSave").innerHTML = lead ? bookmark(lead) : "";
+  byId("hero").hidden = false;
 }
 function listItem(row) {
   return (
@@ -274,16 +320,16 @@ function init(meta) {
   const publishers = counts("source"),
     topics = counts("topic");
   const finished =
-    meta.end_exclusive.startsWith("2027-01-01") &&
-    meta.fetched_at >= meta.end_exclusive;
+    Date.parse(meta.end_exclusive) - Date.parse(meta.start) === 86400000;
   const cutoff =
     meta.end_exclusive.slice(11, 19) +
     (meta.end_exclusive.slice(0, 10) !== meta.start.slice(0, 10)
-      ? " ngày 01/01/2027"
+      ? " ngày " + dateLabel(meta.end_exclusive.slice(0, 10))
       : "");
   byId("period").textContent = "00:00 – " + cutoff + " · Giờ Việt Nam";
   byId("stamp").textContent =
-    (finished ? "Đã chốt " : "Cập nhật ") + hhmm(meta.fetched_at);
+    (finished ? "Khung ngày đã kết thúc · " : "Cập nhật ") +
+    hhmm(meta.fetched_at) + " · " + dateLabel(meta.fetched_at.slice(0, 10));
   byId("total").textContent = rows.length;
   byId("stats").textContent =
     rows.length +
@@ -293,12 +339,13 @@ function init(meta) {
     topics.length +
     " chủ đề";
   byId("coverage").textContent =
-    "Bài đăng từ 00:00 ngày 31/12/2026 đến trước " +
+    "Bài đăng từ 00:00 ngày " + dateLabel(edition.date) + " đến trước " +
     cutoff +
     " (UTC+7). Lần đầu thu thập lúc " +
     hhmm(rows.map((r) => r.first_seen).sort()[0]) +
+    " ngày " + dateLabel(rows.map((r) => r.first_seen).sort()[0].slice(0, 10)) +
     ", kiểm tra gần nhất lúc " +
-    meta.fetched_at.slice(11, 19) +
+    meta.fetched_at.slice(11, 19) + " ngày " + dateLabel(meta.fetched_at.slice(0, 10)) +
     ". Đọc được " +
     meta.feeds.filter((f) => f.status === "ok").length +
     "/" +
@@ -369,8 +416,7 @@ function init(meta) {
     .join("");
   byId("hourNote").textContent =
     "Giờ Việt Nam · " + rows.length + " bài trong bản lưu";
-  const lead = rows.find((r) => r.id === "3b7f47e033fa92b8");
-  if (lead) byId("heroSave").innerHTML = bookmark(lead);
+  updateEdition(meta);
   restoreFilters();
   renderPicks();
   render();
@@ -390,7 +436,7 @@ function downloadCsv() {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = "nhip-sang-20261231-" + filtered.length + ".csv";
+  a.download = "nhip-sang-" + edition.date.replaceAll("-", "") + "-" + filtered.length + ".csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
@@ -474,6 +520,7 @@ function restoreFilters() {
 }
 async function shareFilters() {
   const url = new URL(location.pathname, location.origin);
+  url.searchParams.set("date", edition.date);
   for (const id of ["q", "source", "lang", "order"]) {
     const val = byId(id).value;
     if (val && val !== "latest") url.searchParams.set(id, val);
@@ -521,11 +568,45 @@ function drawClock() {
 }
 byId("clock").addEventListener("input", drawClock);
 drawClock();
+byId("editionDate").addEventListener("change", () => {
+  const url = new URL(location.href);
+  url.searchParams.set("date", byId("editionDate").value);
+  location.assign(url.href);
+});
+async function chooseEdition() {
+  const response = await fetch("editions.json", { cache: "no-cache" });
+  if (!response.ok) throw Error("Không tải được danh sách bản tin: HTTP " + response.status);
+  const catalog = await response.json();
+  const validDate = (value) => typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value + "T00:00:00Z")) &&
+    new Date(value + "T00:00:00Z").toISOString().startsWith(value);
+  if (!Array.isArray(catalog.editions) || !catalog.editions.length ||
+      catalog.editions.some((item) => !validDate(item.date) ||
+        item.path !== (item.date === "2026-12-31" ? "data" : "data/" + item.date)) ||
+      new Set(catalog.editions.map((item) => item.date)).size !== catalog.editions.length ||
+      !catalog.editions.some((item) => item.date === catalog.latest))
+    throw Error("Danh sách bản tin không hợp lệ");
+  const requested = new URLSearchParams(location.search).get("date") || catalog.latest;
+  const select = byId("editionDate");
+  select.replaceChildren(...catalog.editions.map((item) => new Option(dateLabel(item.date), item.date)));
+  select.disabled = false;
+  edition = catalog.editions.find((item) => item.date === requested);
+  select.value = edition ? edition.date : "";
+  if (!edition) throw Error("Không có bản tin ngày đã chọn");
+  key = "nhip-sang:" + edition.date.replaceAll("-", "") + ":saved";
+  saved = new Set();
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    if (Array.isArray(value)) saved = new Set(value.filter((id) => typeof id === "string"));
+  } catch {}
+}
 async function load() {
   try {
+    await chooseEdition();
     const [meta, body] = await Promise.all(
       ["manifest.json", "news.jsonl"].map(async (name) => {
-        const response = await fetch("data/" + name, { cache: "no-cache" });
+        const response = await fetch(edition.path + "/" + name, { cache: "no-cache" });
         if (!response.ok) throw Error("HTTP " + response.status);
         return name.endsWith(".json") ? response.json() : response.text();
       }),
@@ -544,11 +625,18 @@ async function load() {
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
+    const start = Date.parse(meta.start), end = Date.parse(meta.end_exclusive);
     if (
+      meta.start !== edition.date + "T00:00:00+07:00" ||
+      !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 86400000 ||
       !items.length ||
       items.length !== meta.count ||
+      new Set(items.map((r) => r.id)).size !== items.length ||
       items.some(
-        (r) => !/^https:\/\//.test(r.url) || !/^[0-9a-f]{16}$/.test(r.id),
+        (r) => !/^https:\/\//.test(r.url) || !/^[0-9a-f]{16}$/.test(r.id) ||
+          !r.published.endsWith("+07:00") ||
+          !Number.isFinite(Date.parse(r.published)) ||
+          Date.parse(r.published) < start || Date.parse(r.published) >= end,
       )
     )
       throw Error("Dữ liệu không đồng bộ");
